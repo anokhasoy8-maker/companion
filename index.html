@@ -205,7 +205,7 @@
   .panel {
     position: fixed;
     inset: 0;
-    z-index: 10;
+    z-index: 30;
     background: var(--ink);
     display: flex;
     flex-direction: column;
@@ -270,8 +270,11 @@
     background: var(--stage-full-bg);
   }
   body.view-full #topbar { position: relative; z-index: 2; padding: 10px 14px 0; }
-  body.view-full .tools { top: calc(env(safe-area-inset-top, 0px) + 60px); }
-  body.view-full #credit { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 68px); }
+  body.view-full .tools {
+    position: fixed; z-index: 6; top: calc(env(safe-area-inset-top, 0px) + 64px);
+    right: 12px; flex-direction: column; align-items: flex-end; gap: 8px;
+  }
+  body.view-full #credit { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 52px); left: 14px; font-size: 9.5px; opacity: .45; }
   body.view-full #intro, body.view-full .chathead { display: none; }
   body.view-full #chatCard {
     position: relative; z-index: 2; flex: 0 1 auto; margin: auto 0 0;
@@ -627,76 +630,7 @@
     messages.push({ role: role, text: text, t: Date.now() });
     save();
     bubble(role, text);
-    // ---------- Appearance & Wardrobe ----------
-  function applyTheme(t) {
-    const valid = THEME_COLORS[t] ? t : "midnight";
-    if (valid === "midnight") delete document.body.dataset.theme;
-    else document.body.dataset.theme = valid;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", THEME_COLORS[valid]);
-    lsSet("companion_theme_v1", valid);
-    themeGrid.querySelectorAll(".swatch").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(b.dataset.theme === valid));
-    });
-  }
-
-  function markOutfit(url) {
-    outfitList.querySelectorAll(".outfit-btn").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(b.dataset.url === url));
-    });
-  }
-
-  styleBtn.addEventListener("click", function () { stylePanel.hidden = false; wakeHud(); styleClose.focus(); });
-  styleClose.addEventListener("click", function () { stylePanel.hidden = true; scheduleHudIdle(); });
-  themeGrid.addEventListener("click", function (e) {
-    const b = e.target.closest(".swatch");
-    if (b) applyTheme(b.dataset.theme);
-  });
-  outfitList.addEventListener("click", async function (e) {
-    const b = e.target.closest(".outfit-btn");
-    if (!b) return;
-    const url = b.dataset.url;
-    setStatus("Switching outfit…");
-    const ok = await Face.switchAvatar(url);
-    if (ok) {
-      lsSet("companion_outfit_v1", url);
-      markOutfit(url);
-      setStatus("Outfit updated", 2000);
-    } else {
-      markOutfit(lsGet("companion_outfit_v1") || "avatar.vrm");
-      setStatus("Outfit not in public/ — using default", 3000);
-    }
-  });
-  moodPreviewGrid.addEventListener("click", function (e) {
-    const b = e.target.closest(".mood-btn");
-    if (!b) return;
-    Face.previewMood(b.dataset.mood);
-    stylePanel.hidden = true;
-    scheduleHudIdle();
-  });
-
-  if (langGrid) {
-    langGrid.addEventListener("click", function (e) {
-      const b = e.target.closest(".lang-btn");
-      if (b) {
-        applyLang(b.dataset.lang);
-        setStatus(b.dataset.lang === "unr" ? "Mundari mode" : b.dataset.lang === "hi" ? "Hindi mode" : b.dataset.lang === "en" ? "English mode" : "Auto language", 2000);
-      }
-    });
-  }
-  if (mundariUrlInput) mundariUrlInput.value = mundariEndpoint;
-  if (mundariUrlSave) {
-    mundariUrlSave.addEventListener("click", function () {
-      mundariEndpoint = (mundariUrlInput.value || "").trim();
-      lsSet(MUNDARI_URL_KEY, mundariEndpoint);
-      setStatus(mundariEndpoint ? "Mundari URL saved" : "Mundari URL cleared", 2000);
-    });
-  }
-  applyLang(currentLang);
-  loadMundariDataset();
-  applyTheme(lsGet("companion_theme_v1") || "midnight");
-  markOutfit(lsGet("companion_outfit_v1") || "avatar.vrm");
-  paintChatState();
+    paintChatState();
   }
 
   // ---------- Memories ----------
@@ -1646,6 +1580,75 @@
     save();
   }
   messages.forEach(function (m) { bubble(m.role, m.text); });
+  // ---------- Appearance & Wardrobe ----------
+  function applyTheme(t) {
+    const valid = THEME_COLORS[t] ? t : "midnight";
+    if (valid === "midnight") delete document.body.dataset.theme;
+    else document.body.dataset.theme = valid;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", THEME_COLORS[valid]);
+    lsSet("companion_theme_v1", valid);
+    themeGrid.querySelectorAll(".swatch").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.theme === valid));
+    });
+  }
+
+  function markOutfit(url) {
+    outfitList.querySelectorAll(".outfit-btn").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.url === url));
+    });
+  }
+
+  styleBtn.addEventListener("click", function () { stylePanel.hidden = false; wakeHud(); styleClose.focus(); });
+  styleClose.addEventListener("click", function () { stylePanel.hidden = true; scheduleHudIdle(); });
+  themeGrid.addEventListener("click", function (e) {
+    const b = e.target.closest(".swatch");
+    if (b) applyTheme(b.dataset.theme);
+  });
+  outfitList.addEventListener("click", async function (e) {
+    const b = e.target.closest(".outfit-btn");
+    if (!b) return;
+    const url = b.dataset.url;
+    setStatus("Switching outfit…");
+    const ok = await Face.switchAvatar(url);
+    if (ok) {
+      lsSet("companion_outfit_v1", url);
+      markOutfit(url);
+      setStatus("Outfit updated", 2000);
+    } else {
+      markOutfit(lsGet("companion_outfit_v1") || "avatar.vrm");
+      setStatus("Outfit not in public/ — using default", 3000);
+    }
+  });
+  moodPreviewGrid.addEventListener("click", function (e) {
+    const b = e.target.closest(".mood-btn");
+    if (!b) return;
+    Face.previewMood(b.dataset.mood);
+    stylePanel.hidden = true;
+    scheduleHudIdle();
+  });
+
+  if (langGrid) {
+    langGrid.addEventListener("click", function (e) {
+      const b = e.target.closest(".lang-btn");
+      if (b) {
+        applyLang(b.dataset.lang);
+        setStatus(b.dataset.lang === "unr" ? "Mundari mode" : b.dataset.lang === "hi" ? "Hindi mode" : b.dataset.lang === "en" ? "English mode" : "Auto language", 2000);
+      }
+    });
+  }
+  if (mundariUrlInput) mundariUrlInput.value = mundariEndpoint;
+  if (mundariUrlSave) {
+    mundariUrlSave.addEventListener("click", function () {
+      mundariEndpoint = (mundariUrlInput.value || "").trim();
+      lsSet(MUNDARI_URL_KEY, mundariEndpoint);
+      setStatus(mundariEndpoint ? "Mundari URL saved" : "Mundari URL cleared", 2000);
+    });
+  }
+  applyLang(currentLang);
+  loadMundariDataset();
+  applyTheme(lsGet("companion_theme_v1") || "midnight");
+  markOutfit(lsGet("companion_outfit_v1") || "avatar.vrm");
   paintChatState();
 </script>
 </body>
