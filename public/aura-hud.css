@@ -1,1 +1,127 @@
 
+:root {
+  --aura-hud-bg: rgba(14, 17, 24, 0.62);
+  --aura-hud-border: rgba(255, 255, 255, 0.12);
+  --aura-hud-text: #f4f6fb;
+  --aura-hud-accent: #7ce7ff;
+  --aura-hud-listening: #5ef2c0;
+  --aura-hud-thinking: #f7c96b;
+  --aura-hud-speaking: #8ec5ff;
+  --aura-hud-offline: #a0a8b8;
+  --aura-hud-error: #ff7b89;
+  --aura-hud-radius: 999px;
+  --aura-hud-safe-top: env(safe-area-inset-top, 12px);
+  --aura-hud-safe-bottom: env(safe-area-inset-bottom, 16px);
+  --aura-hud-safe-left: env(safe-area-inset-left, 16px);
+  --aura-hud-safe-right: env(safe-area-inset-right, 16px);
+}
+
+.aura-status-pill {
+  position: fixed;
+  top: max(14px, var(--aura-hud-safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9200;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--aura-hud-radius);
+  background: var(--aura-hud-bg);
+  border: 1px solid var(--aura-hud-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--aura-hud-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.35s ease, transform 0.35s ease, border-color 0.25s ease;
+}
+
+.aura-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--aura-hud-accent);
+  color: var(--aura-hud-accent);
+  box-shadow: 0 0 10px currentColor;
+}
+
+.aura-status-pill[data-state="idle"] .aura-status-dot { opacity: 0.75; }
+.aura-status-pill[data-state="listening"] { border-color: rgba(94, 242, 192, 0.45); }
+.aura-status-pill[data-state="listening"] .aura-status-dot { background: var(--aura-hud-listening); color: var(--aura-hud-listening); animation: aura-pulse 1.3s ease-in-out infinite; }
+.aura-status-pill[data-state="thinking"] { border-color: rgba(247, 201, 107, 0.45); }
+.aura-status-pill[data-state="thinking"] .aura-status-dot { background: var(--aura-hud-thinking); color: var(--aura-hud-thinking); animation: aura-breathe 1.6s ease-in-out infinite; }
+.aura-status-pill[data-state="speaking"] { border-color: rgba(142, 197, 255, 0.45); }
+.aura-status-pill[data-state="speaking"] .aura-status-dot { background: var(--aura-hud-speaking); color: var(--aura-hud-speaking); animation: aura-pulse 0.85s ease-in-out infinite; }
+.aura-status-pill[data-state="offline"] { border-color: rgba(160, 168, 184, 0.4); }
+.aura-status-pill[data-state="offline"] .aura-status-dot { background: var(--aura-hud-offline); color: var(--aura-hud-offline); box-shadow: none; }
+.aura-status-pill[data-state="error"] { border-color: rgba(255, 123, 137, 0.55); }
+.aura-status-pill[data-state="error"] .aura-status-dot { background: var(--aura-hud-error); color: var(--aura-hud-error); }
+
+.aura-status-bars { display: none; align-items: center; gap: 2px; height: 12px; }
+.aura-status-pill[data-state="listening"] .aura-status-bars,
+.aura-status-pill[data-state="speaking"] .aura-status-bars { display: inline-flex; }
+.aura-status-pill[data-state="listening"] .aura-status-bars { color: var(--aura-hud-listening); }
+.aura-status-pill[data-state="speaking"] .aura-status-bars { color: var(--aura-hud-speaking); }
+.aura-status-bars span { display: block; width: 2.5px; height: 4px; border-radius: 2px; background: currentColor; animation: aura-wave 0.9s ease-in-out infinite; }
+.aura-status-bars span:nth-child(2) { animation-delay: 0.15s; }
+.aura-status-bars span:nth-child(3) { animation-delay: 0.3s; }
+
+.aura-hud-dock {
+  position: fixed;
+  left: max(12px, var(--aura-hud-safe-left));
+  right: max(12px, var(--aura-hud-safe-right));
+  bottom: max(14px, var(--aura-hud-safe-bottom));
+  z-index: 9100;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 28px;
+  background: var(--aura-hud-bg);
+  border: 1px solid var(--aura-hud-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.34);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.aura-hud-dock button, .aura-hud-btn {
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--aura-hud-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+body.aura-hud-idle .aura-hud-fade,
+body.aura-hud-idle .aura-hud-dock { opacity: 0; transform: translateY(14px); pointer-events: none; }
+body.aura-hud-idle .aura-status-pill[data-state="idle"] { opacity: 0.45; transform: translate(-50%, -4px); }
+
+.aura-state-glow { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: 0; transition: opacity 0.35s ease; }
+body[data-aura-state="listening"] .aura-state-glow { opacity: 1; box-shadow: inset 0 -48px 72px -48px rgba(94, 242, 192, 0.32); }
+body[data-aura-state="speaking"] .aura-state-glow { opacity: 1; box-shadow: inset 0 -48px 72px -48px rgba(142, 197, 255, 0.32); }
+body[data-aura-state="thinking"] .aura-state-glow { opacity: 0.85; box-shadow: inset 0 -40px 64px -48px rgba(247, 201, 107, 0.26); }
+
+@keyframes aura-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.28); opacity: 0.72; } }
+@keyframes aura-breathe { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes aura-wave { 0%, 100% { height: 4px; } 50% { height: 12px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-status-pill, .aura-status-dot, .aura-status-bars span, .aura-hud-dock, .aura-hud-fade, .aura-state-glow {
+    animation: none !important;
+    transition: none !important;
+  }
+}
