@@ -22,7 +22,42 @@
     --listen: #b794ff;
     --speak: #6ea8ff;
     --offline: #9aa3cf;
+    --stage-bg: radial-gradient(circle at 50% 30%, #3a3f7a 0%, #1a2048 55%, #11162f 100%);
+    --stage-full-bg: radial-gradient(circle at 50% 36%, #3b4285 0%, #232a56 48%, #131833 100%);
     box-sizing: border-box;
+  }
+  body[data-theme="rose"] {
+    --ink: #1a0f18;
+    --panel: #2f1b2b;
+    --bubble-ai: #3f2439;
+    --bubble-me: #9c4673;
+    --muted: #c79ab6;
+    --glow: #f29ec4;
+    --accent: #e076a8;
+    --stage-bg: radial-gradient(circle at 50% 30%, #63314f 0%, #2d1627 55%, #1a0d17 100%);
+    --stage-full-bg: radial-gradient(circle at 50% 36%, #6a3556 0%, #381b2f 48%, #1b0e18 100%);
+  }
+  body[data-theme="ocean"] {
+    --ink: #0a1820;
+    --panel: #122a36;
+    --bubble-ai: #1a3b4a;
+    --bubble-me: #1d6f7d;
+    --muted: #8fc0cb;
+    --glow: #6fe3ea;
+    --accent: #4ec8d1;
+    --stage-bg: radial-gradient(circle at 50% 30%, #1d5669 0%, #0f2c38 55%, #091820 100%);
+    --stage-full-bg: radial-gradient(circle at 50% 36%, #226074 0%, #123442 48%, #0a1a22 100%);
+  }
+  body[data-theme="sakura"] {
+    --ink: #161024;
+    --panel: #291e40;
+    --bubble-ai: #382a54;
+    --bubble-me: #8a568f;
+    --muted: #bda7d4;
+    --glow: #f5b0d1;
+    --accent: #e593ba;
+    --stage-bg: radial-gradient(circle at 50% 30%, #5c3e75 0%, #2a1d42 55%, #160f24 100%);
+    --stage-full-bg: radial-gradient(circle at 50% 36%, #63447e 0%, #32224c 48%, #181026 100%);
   }
   *, *::before, *::after { box-sizing: inherit; }
   html, body { height: 100%; margin: 0; }
@@ -79,7 +114,7 @@
     height: clamp(230px, 40vh, 360px);
     border-radius: 26px;
     border: 1px solid rgba(255, 255, 255, .07);
-    background: radial-gradient(circle at 50% 30%, #3a3f7a 0%, #1a2048 55%, #11162f 100%);
+    background: var(--stage-bg);
     display: flex; align-items: center; justify-content: center;
     transition: height .25s ease;
   }
@@ -232,7 +267,7 @@
   body.view-full #stage {
     position: fixed; top: 0; left: 0; right: 0; height: var(--fullH, 100%);
     border-radius: 0; border: 0; z-index: 0;
-    background: radial-gradient(circle at 50% 36%, #3b4285 0%, #232a56 48%, #131833 100%);
+    background: var(--stage-full-bg);
   }
   body.view-full #topbar { position: relative; z-index: 2; padding: 10px 14px 0; }
   body.view-full .tools { top: calc(env(safe-area-inset-top, 0px) + 60px); }
@@ -264,6 +299,69 @@
   body.view-full.hud-idle #credit { opacity: 0; }
   body.view-full.hud-idle #topbar .brand { opacity: .45; transition: opacity .35s ease; }
 
+  /* ----- mood chip & style/wardrobe panel ----- */
+  #moodChip {
+    position: absolute; right: 12px; bottom: 10px; z-index: 3;
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(14, 19, 39, .58); border: 1px solid rgba(255, 255, 255, .12);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: var(--text); font-size: 12px; font-weight: 600;
+    pointer-events: none; transition: opacity .35s ease;
+  }
+  #moodChip[hidden] { display: none; }
+  body.view-full #moodChip { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 108px); right: 14px; }
+  body.view-full.hud-idle #moodChip { opacity: 0; }
+  .style-body { padding: 16px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+  .style-sec h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .swatch-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .swatch {
+    display: flex; align-items: center; gap: 10px;
+    min-height: 48px; padding: 10px 12px; border-radius: 14px;
+    border: 1.5px solid rgba(255, 255, 255, .08); background: var(--bubble-ai);
+    color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .swatch[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255,255,255,.06); }
+  .swatch i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: inline-block; }
+  .outfit-list { display: flex; flex-direction: column; gap: 8px; }
+  .outfit-btn {
+    display: flex; align-items: center; justify-content: space-between;
+    min-height: 48px; padding: 10px 14px; border-radius: 14px;
+    border: 1.5px solid rgba(255, 255, 255, .08); background: var(--bubble-ai);
+    color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .outfit-btn small { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .outfit-btn[aria-pressed="true"] { border-color: var(--accent); }
+  .mood-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mood-btn {
+    min-height: 40px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .12); background: var(--bubble-ai);
+    color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .style-note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+  .lang-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .lang-btn {
+    min-height: 44px; padding: 8px 12px; border-radius: 14px;
+    border: 1.5px solid rgba(255, 255, 255, .08); background: var(--bubble-ai);
+    color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .lang-btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255,255,255,.06); }
+  .url-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .url-input {
+    flex: 1; min-width: 0; border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px;
+    padding: 11px 13px; background: var(--ink); color: var(--text); font: inherit; font-size: 13.5px;
+  }
+  .url-input::placeholder { color: var(--muted); }
+  .url-save {
+    flex: none; min-height: 42px; padding: 0 16px; border: 0; border-radius: 14px;
+    background: var(--accent); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+  }
+  .badge-src {
+    display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: .04em; vertical-align: middle;
+    background: rgba(255, 255, 255, .12); color: var(--text); opacity: .82;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     #mic.on, .rings, .wave i, .msg.typing { animation: none; }
     main#list { scroll-behavior: auto; }
@@ -285,9 +383,11 @@
     <div id="stageMsg" hidden><p id="stageMsgText"></p><button id="retryBtn" class="hbtn" type="button" hidden>Retry</button></div>
     <div class="rings" aria-hidden="true"></div>
     <div id="credit" hidden>Avatar “Aura” by Mrhunt394 YT</div>
+    <div id="moodChip" hidden></div>
     <div class="tools">
       <button id="viewBtn" class="hbtn" type="button" aria-label="Change the avatar view">Card</button>
       <button id="voiceBtn" class="hbtn" type="button" aria-label="Change voice"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4"/></svg></button>
+      <button id="styleBtn" class="hbtn" type="button" aria-label="Appearance and wardrobe"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 4 4 0 0 1-4-4 3 3 0 0 0-5-5z"/></svg></button>
       <button id="memBtn" class="hbtn" type="button" aria-label="Open memories"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span id="memCount">0</span></button>
       <button id="muteBtn" class="hbtn" type="button" aria-label="Mute or unmute her voice"></button>
     </div>
@@ -319,6 +419,57 @@
     <button id="memClear" type="button">Clear all memories</button>
   </section>
 
+  <section id="stylePanel" class="panel" role="dialog" aria-modal="true" aria-label="Appearance and wardrobe" hidden>
+    <div class="panel-head">
+      <h2>Appearance &amp; Wardrobe</h2>
+      <button id="styleClose" class="hbtn" type="button">Close</button>
+    </div>
+    <div class="style-body">
+      <div class="style-sec">
+        <h3>Language &amp; Mundari AI</h3>
+        <div class="lang-grid" id="langGrid">
+          <button type="button" class="lang-btn" data-lang="auto" aria-pressed="true">Auto</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">English</button>
+          <button type="button" class="lang-btn" data-lang="hi" aria-pressed="false">हिन्दी</button>
+          <button type="button" class="lang-btn" data-lang="unr" aria-pressed="false">मुंडारी (Mundari)</button>
+        </div>
+        <div class="url-row">
+          <input id="mundariUrlInput" class="url-input" type="url" placeholder="Colab / Gradio URL (optional)" aria-label="Mundari model endpoint URL" />
+          <button id="mundariUrlSave" class="url-save" type="button">Save</button>
+        </div>
+        <p class="style-note" id="mundariStatus">Offline dataset: checking <code>public/mundari-data.json</code>…</p>
+      </div>
+      <div class="style-sec">
+        <h3>Color Theme</h3>
+        <div class="swatch-grid" id="themeGrid">
+          <button type="button" class="swatch" data-theme="midnight" aria-pressed="true"><i style="background:linear-gradient(135deg,#a77bd8,#3a3f7a)"></i>Midnight</button>
+          <button type="button" class="swatch" data-theme="rose" aria-pressed="false"><i style="background:linear-gradient(135deg,#e076a8,#63314f)"></i>Rose Dusk</button>
+          <button type="button" class="swatch" data-theme="ocean" aria-pressed="false"><i style="background:linear-gradient(135deg,#4ec8d1,#1d5669)"></i>Ocean Calm</button>
+          <button type="button" class="swatch" data-theme="sakura" aria-pressed="false"><i style="background:linear-gradient(135deg,#e593ba,#5c3e75)"></i>Sakura</button>
+        </div>
+      </div>
+      <div class="style-sec">
+        <h3>Avatar Outfit (VRM)</h3>
+        <div class="outfit-list" id="outfitList">
+          <button type="button" class="outfit-btn" data-url="avatar.vrm" aria-pressed="true"><span>Aura Default</span><small>avatar.vrm</small></button>
+          <button type="button" class="outfit-btn" data-url="avatar_casual.vrm" aria-pressed="false"><span>Casual Outfit</span><small>avatar_casual.vrm</small></button>
+          <button type="button" class="outfit-btn" data-url="avatar_formal.vrm" aria-pressed="false"><span>Formal Outfit</span><small>avatar_formal.vrm</small></button>
+        </div>
+        <p class="style-note">To unlock extra outfits, drop the matching <code>.vrm</code> file into <code>public/</code>. If a file isn’t added yet, AURA safely stays on <code>avatar.vrm</code>.</p>
+      </div>
+      <div class="style-sec">
+        <h3>Preview Expressions</h3>
+        <div class="mood-grid" id="moodPreviewGrid">
+          <button type="button" class="mood-btn" data-mood="happy">Happy</button>
+          <button type="button" class="mood-btn" data-mood="relaxed">Relaxed</button>
+          <button type="button" class="mood-btn" data-mood="surprised">Surprised</button>
+          <button type="button" class="mood-btn" data-mood="sad">Sad</button>
+          <button type="button" class="mood-btn" data-mood="angry">Angry</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
 <script type="module">
   import { Capacitor, registerPlugin } from "@capacitor/core";
 
@@ -348,6 +499,25 @@
   const memInput = document.getElementById("memInput");
   const memClose = document.getElementById("memClose");
   const memClear = document.getElementById("memClear");
+  const styleBtn = document.getElementById("styleBtn");
+  const stylePanel = document.getElementById("stylePanel");
+  const styleClose = document.getElementById("styleClose");
+  const themeGrid = document.getElementById("themeGrid");
+  const outfitList = document.getElementById("outfitList");
+  const moodPreviewGrid = document.getElementById("moodPreviewGrid");
+  const moodChip = document.getElementById("moodChip");
+  const langGrid = document.getElementById("langGrid");
+  const mundariUrlInput = document.getElementById("mundariUrlInput");
+  const mundariUrlSave = document.getElementById("mundariUrlSave");
+  const mundariStatus = document.getElementById("mundariStatus");
+  const MUNDARI_DATA_URL = "mundari-data.json";
+  const LANG_KEY = "companion_lang_v1";
+  const MUNDARI_URL_KEY = "companion_mundari_url_v1";
+  let currentLang = "auto";
+  let mundariEndpoint = "";
+  let mundariEntries = [];
+  const THEME_COLORS = { midnight: "#1b2340", rose: "#2b1626", ocean: "#0d2530", sakura: "#241938" };
+  const MOOD_LABELS = { happy: "Happy", relaxed: "Relaxed", surprised: "Surprised", sad: "Sad", angry: "Angry" };
   const avatar = document.getElementById("avatar");
   const statusEl = document.getElementById("status");
   document.getElementById("name").textContent = COMPANION_NAME;
@@ -397,7 +567,7 @@
     const s = document.body.dataset.state || "idle";
     const active = document.activeElement;
     const typing = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA");
-    return s === "listening" || s === "thinking" || s === "speaking" || s === "error" || !memPanel.hidden || typing;
+    return s === "listening" || s === "thinking" || s === "speaking" || s === "error" || !memPanel.hidden || !stylePanel.hidden || typing;
   }
 
   function scheduleHudIdle() {
@@ -457,7 +627,76 @@
     messages.push({ role: role, text: text, t: Date.now() });
     save();
     bubble(role, text);
-    paintChatState();
+    // ---------- Appearance & Wardrobe ----------
+  function applyTheme(t) {
+    const valid = THEME_COLORS[t] ? t : "midnight";
+    if (valid === "midnight") delete document.body.dataset.theme;
+    else document.body.dataset.theme = valid;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", THEME_COLORS[valid]);
+    lsSet("companion_theme_v1", valid);
+    themeGrid.querySelectorAll(".swatch").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.theme === valid));
+    });
+  }
+
+  function markOutfit(url) {
+    outfitList.querySelectorAll(".outfit-btn").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.url === url));
+    });
+  }
+
+  styleBtn.addEventListener("click", function () { stylePanel.hidden = false; wakeHud(); styleClose.focus(); });
+  styleClose.addEventListener("click", function () { stylePanel.hidden = true; scheduleHudIdle(); });
+  themeGrid.addEventListener("click", function (e) {
+    const b = e.target.closest(".swatch");
+    if (b) applyTheme(b.dataset.theme);
+  });
+  outfitList.addEventListener("click", async function (e) {
+    const b = e.target.closest(".outfit-btn");
+    if (!b) return;
+    const url = b.dataset.url;
+    setStatus("Switching outfit…");
+    const ok = await Face.switchAvatar(url);
+    if (ok) {
+      lsSet("companion_outfit_v1", url);
+      markOutfit(url);
+      setStatus("Outfit updated", 2000);
+    } else {
+      markOutfit(lsGet("companion_outfit_v1") || "avatar.vrm");
+      setStatus("Outfit not in public/ — using default", 3000);
+    }
+  });
+  moodPreviewGrid.addEventListener("click", function (e) {
+    const b = e.target.closest(".mood-btn");
+    if (!b) return;
+    Face.previewMood(b.dataset.mood);
+    stylePanel.hidden = true;
+    scheduleHudIdle();
+  });
+
+  if (langGrid) {
+    langGrid.addEventListener("click", function (e) {
+      const b = e.target.closest(".lang-btn");
+      if (b) {
+        applyLang(b.dataset.lang);
+        setStatus(b.dataset.lang === "unr" ? "Mundari mode" : b.dataset.lang === "hi" ? "Hindi mode" : b.dataset.lang === "en" ? "English mode" : "Auto language", 2000);
+      }
+    });
+  }
+  if (mundariUrlInput) mundariUrlInput.value = mundariEndpoint;
+  if (mundariUrlSave) {
+    mundariUrlSave.addEventListener("click", function () {
+      mundariEndpoint = (mundariUrlInput.value || "").trim();
+      lsSet(MUNDARI_URL_KEY, mundariEndpoint);
+      setStatus(mundariEndpoint ? "Mundari URL saved" : "Mundari URL cleared", 2000);
+    });
+  }
+  applyLang(currentLang);
+  loadMundariDataset();
+  applyTheme(lsGet("companion_theme_v1") || "midnight");
+  markOutfit(lsGet("companion_outfit_v1") || "avatar.vrm");
+  paintChatState();
   }
 
   // ---------- Memories ----------
@@ -586,12 +825,29 @@
   // ---------- 3D avatar (VRM model) ----------
   const AVATAR_URL = "avatar.vrm";
   const EXPR_BASE = {
-    idle:      { relaxed: 0.25 },
-    listening: { surprised: 0.12, Surprised: 0.12 },
-    thinking:  { sad: 0.10 },
-    speaking:  { relaxed: 0.20 }
+    idle:      { relaxed: 0.25, Fun: 0.18 },
+    listening: { surprised: 0.14, Surprised: 0.14 },
+    thinking:  { sad: 0.10, Sorrow: 0.10 },
+    speaking:  { relaxed: 0.20, Fun: 0.12 }
   };
-  const EXPR_ALL = ["aa", "ih", "ou", "ee", "oh", "blink", "relaxed", "happy", "sad", "surprised", "Surprised"];
+  const EXPR_ALL = [
+    "aa", "ih", "ou", "ee", "oh", "blink",
+    "relaxed", "Fun",
+    "happy", "Joy",
+    "sad", "Sorrow",
+    "surprised", "Surprised",
+    "angry", "Angry"
+  ];
+  const VALID_MOODS = ["neutral", "happy", "relaxed", "surprised", "sad", "angry"];
+  let moodChipTimer = null;
+  function showMoodChip(m) {
+    if (!moodChip) return;
+    clearTimeout(moodChipTimer);
+    if (!m || m === "neutral" || !MOOD_LABELS[m]) { moodChip.hidden = true; return; }
+    moodChip.textContent = MOOD_LABELS[m];
+    moodChip.hidden = false;
+    moodChipTimer = setTimeout(function () { moodChip.hidden = true; }, 4000);
+  }
   const VOWEL_KEYS = ["aa", "ee", "ih", "oh", "ou"];
 
   const Face3D = (function () {
@@ -602,6 +858,7 @@
     let headBone = null, neckBone = null, chestBone = null, upperChestBone = null, spineBone = null;
     let lean = 0, mood = "neutral", moodUntil = 0, qualityDrop = 0, perfAcc = 0, perfN = 0;
     let headY = 1.45;
+    let activeUrl = AVATAR_URL;
     let framing = "bust", bodyTop = 1.66, bodyBottom = 0, hipsBone = null, curPR = 0;
     let state = "idle";
     let talking = false, talkStart = 0, visemes = [], visTotal = 1, visIdx = 0, lastElapsed = 0;
@@ -672,7 +929,10 @@
 
     function detectMood(text) {
       const t = String(text).toLowerCase();
-      if (/(sorry|sad|unfortunately|stormy|bad news|miss you|difficult)/.test(t)) return "sad";
+      if (/(angry|upset|frustrat|annoy|mad|unfair|terrible)/.test(t)) return "angry";
+      if (/(wow|whoa|really\?|surpris|amazing|shock|no way|oh!|😮|😲)/.test(t)) return "surprised";
+      if (/(sorry|sad|unfortunately|stormy|bad news|miss you|difficult|😔|😢)/.test(t)) return "sad";
+      if (/(calm|relax|breathe|peace|rest|sleep|gentle|cozy|😌)/.test(t)) return "relaxed";
       if (/(!|😊|😄|glad|happy|great|awesome|wonderful|lovely|love|nice|congrat|fun)/.test(t)) return "happy";
       return "neutral";
     }
@@ -715,8 +975,11 @@
 
       const base = Object.assign({}, EXPR_BASE[state] || EXPR_BASE.idle);
       if (ts < moodUntil || state === "speaking") {
-        if (mood === "happy") { base.happy = 0.3; base.relaxed = 0.15; }
-        else if (mood === "sad") { base.sad = 0.3; base.relaxed = 0; }
+        if (mood === "happy") { base.happy = 0.55; base.Joy = 0.55; base.Fun = 0.25; base.relaxed = 0.15; }
+        else if (mood === "relaxed") { base.relaxed = 0.55; base.Fun = 0.40; }
+        else if (mood === "surprised") { base.surprised = 0.55; base.Surprised = 0.55; }
+        else if (mood === "sad") { base.sad = 0.50; base.Sorrow = 0.50; base.relaxed = 0; base.Fun = 0; }
+        else if (mood === "angry") { base.angry = 0.50; base.Angry = 0.50; base.relaxed = 0; base.Fun = 0; }
       }
       EXPR_ALL.forEach(function (n) {
         let target = 0;
@@ -815,7 +1078,7 @@
       const loader = new loaderMod.GLTFLoader();
       loader.register(function (parser) { return new vrmMod.VRMLoaderPlugin(parser); });
       const gltf = await new Promise(function (resolve, reject) {
-        loader.load(AVATAR_URL, resolve, function (pr) {
+        loader.load(activeUrl, resolve, function (pr) {
           if (pr && pr.total) setStatus("Loading Aura… " + Math.round(100 * pr.loaded / pr.total) + "%");
         }, reject);
       });
@@ -868,8 +1131,54 @@
         else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; }
       },
       setState: function (s) { state = s; if (s !== "speaking") talking = false; },
-      speak: function (text) { visemes = buildVisemes(text); visIdx = 0; lastElapsed = 0; talkStart = performance.now(); talking = true; state = "speaking"; mood = detectMood(text); },
-      stopTalking: function () { talking = false; if (state === "speaking") { state = "idle"; moodUntil = performance.now() + 1500; } },
+      speak: function (text, forcedMood) {
+        visemes = buildVisemes(text); visIdx = 0; lastElapsed = 0;
+        talkStart = performance.now(); talking = true; state = "speaking";
+        mood = (forcedMood && VALID_MOODS.indexOf(forcedMood) >= 0) ? forcedMood : detectMood(text);
+        showMoodChip(mood);
+      },
+      previewMood: function (m) {
+        mood = (m && VALID_MOODS.indexOf(m) >= 0) ? m : "neutral";
+        moodUntil = performance.now() + 3000;
+        showMoodChip(mood);
+      },
+      switchAvatar: async function (url) {
+        if (!url || url === activeUrl) return true;
+        const prevUrl = activeUrl;
+        const prevVrm = vrm;
+        activeUrl = url;
+        try {
+          if (!ready) { await api.load(); return true; }
+          const loaderMod = await import("three/addons/loaders/GLTFLoader.js");
+          const vrmMod = await import("@pixiv/three-vrm");
+          const loader = new loaderMod.GLTFLoader();
+          loader.register(function (parser) { return new vrmMod.VRMLoaderPlugin(parser); });
+          const gltf = await new Promise(function (resolve, reject) {
+            loader.load(url, resolve, undefined, reject);
+          });
+          const nextVrm = gltf.userData && gltf.userData.vrm;
+          if (!nextVrm) throw new Error("Not a valid VRM file");
+          const U = vrmMod.VRMUtils;
+          if (U && U.rotateVRM0) U.rotateVRM0(nextVrm);
+          nextVrm.scene.traverse(function (o) { o.frustumCulled = false; });
+          if (prevVrm) scene.remove(prevVrm.scene);
+          vrm = nextVrm;
+          scene.add(vrm.scene);
+          headBone = bone("head"); neckBone = bone("neck");
+          chestBone = bone("chest") || bone("spine"); upperChestBone = bone("upperChest");
+          spineBone = bone("spine"); hipsBone = bone("hips");
+          poseArms(); poseElbows();
+          vrm.scene.updateMatrixWorld(true);
+          if (headBone) { const hp = new THREE.Vector3(); headBone.getWorldPosition(hp); headY = hp.y; }
+          if (vrm.lookAt) vrm.lookAt.target = lookTarget;
+          resize();
+          return true;
+        } catch (e) {
+          activeUrl = prevUrl;
+          return false;
+        }
+      },
+      stopTalking: function () { talking = false; if (state === "speaking") { state = "idle"; moodUntil = performance.now() + 2200; } },
       endListening: function () { if (state === "listening") state = "idle"; },
       endThinking: function () { if (state === "thinking") state = "idle"; }
     };
@@ -985,7 +1294,9 @@
         loadAvatar();
       },
       setState: function (s) { Face3D.setState(s); setUi(s); },
-      speak: function (t) { Face3D.speak(t); setUi("speaking"); },
+      speak: function (t, e) { Face3D.speak(t, e); setUi("speaking"); },
+      previewMood: function (m) { Face3D.previewMood(m); },
+      switchAvatar: function (u) { return Face3D.switchAvatar(u); },
       stopTalking: function () { Face3D.stopTalking(); if (document.body.dataset.state === "speaking") setUi(navigator.onLine === false ? "offline" : "idle"); },
       endListening: function () { Face3D.endListening(); if (document.body.dataset.state === "listening") setUi(navigator.onLine === false ? "offline" : "idle"); },
       endThinking: function () { Face3D.endThinking(); if (document.body.dataset.state === "thinking") setUi(navigator.onLine === false ? "offline" : "idle"); }
@@ -1001,20 +1312,21 @@
     Face.stopTalking();
   }
 
-  async function say(text, force) {
+  async function say(text, force, emotion) {
     if (muted && !force) return;
     avatar.classList.add("speaking");
-    Face.speak(text);
+    Face.speak(text, emotion);
     setStatus("Speaking…");
     try {
+      const ttsLang = pickSpeechLang(text);
       if (TTS) {
-        const opts = { text: text, lang: SPEECH_LANG, rate: 1.0, pitch: 1.1, volume: 1.0 };
+        const opts = { text: text, lang: ttsLang, rate: 1.0, pitch: 1.1, volume: 1.0 };
         if (voiceIdx.length) opts.voice = voiceIdx[voicePos % voiceIdx.length];
         await TTS.speak(opts);
       } else if (window.speechSynthesis) {
         await new Promise(function (resolve) {
           const u = new SpeechSynthesisUtterance(text);
-          u.lang = SPEECH_LANG; u.pitch = 1.1;
+          u.lang = ttsLang; u.pitch = 1.1;
           u.onend = resolve; u.onerror = resolve;
           window.speechSynthesis.speak(u);
         });
@@ -1061,7 +1373,7 @@
       micBtn.classList.add("on");
       Face.setState("listening");
       setStatus("Listening…");
-      const r = await SR.start({ language: SPEECH_LANG, maxResults: 1, partialResults: false, popup: false });
+      const r = await SR.start({ language: currentLang === "hi" || currentLang === "unr" ? "hi-IN" : SPEECH_LANG, maxResults: 1, partialResults: false, popup: false });
       const text = r && r.matches && r.matches[0];
       listening = false;
       micBtn.classList.remove("on");
@@ -1077,8 +1389,192 @@
   }
   micBtn.addEventListener("click", toggleMic);
 
+  // ---------- Hybrid Mundari AI (Live Model + Offline Verified Dataset + Worker Fallback) ----------
+  function hasDevanagari(text) {
+    return /[\u0900-\u097F]/.test(String(text || ""));
+  }
+
+  function pickSpeechLang(text) {
+    if (currentLang === "hi" || currentLang === "unr") return "hi-IN";
+    if (currentLang === "en") return SPEECH_LANG;
+    return hasDevanagari(text) ? "hi-IN" : SPEECH_LANG;
+  }
+
+  function normText(s) {
+    return String(s || "")
+      .normalize("NFC")
+      .toLowerCase()
+      .replace(/[।?!,.:;"'()\[\]{}]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function extractEntries(raw) {
+    const arr = Array.isArray(raw)
+      ? raw
+      : (raw && (raw.entries || raw.data || raw.pairs || raw.items || raw.qa)) || [];
+    if (!Array.isArray(arr)) return [];
+    const out = [];
+    arr.forEach(function (item) {
+      if (!item || typeof item !== "object") return;
+      const prompts = [
+        item.q, item.question, item.input, item.prompt,
+        item.mundari_q, item.hindi, item.english, item.hinglish
+      ].filter(function (v) { return typeof v === "string" && v.trim(); });
+      const reply = String(
+        item.a || item.answer || item.output || item.response || item.mundari || item.text || ""
+      ).trim();
+      if (!reply) return;
+      if (!prompts.length && typeof item.mundari === "string") prompts.push(item.mundari);
+      if (prompts.length) out.push({ prompts: prompts, reply: reply, raw: item });
+    });
+    return out;
+  }
+
+  async function loadMundariDataset() {
+    try {
+      const res = await fetch(MUNDARI_DATA_URL, { cache: "no-cache" });
+      if (!res.ok) throw new Error("Missing dataset");
+      const raw = await res.json();
+      mundariEntries = extractEntries(raw);
+      if (mundariStatus) {
+        mundariStatus.textContent = mundariEntries.length
+          ? "Offline dataset ready: " + mundariEntries.length + " verified entries loaded."
+          : "public/mundari-data.json loaded (0 entries yet — add your v5 entries).";
+      }
+    } catch (_e) {
+      mundariEntries = [];
+      if (mundariStatus) {
+        mundariStatus.textContent = "No offline dataset found yet. Add public/mundari-data.json anytime.";
+      }
+    }
+  }
+
+  function findMundariMatches(query) {
+    if (!mundariEntries.length) return [];
+    const q = normText(query);
+    if (!q) return [];
+    const qTokens = q.split(" ").filter(Boolean);
+    const scored = [];
+
+    mundariEntries.forEach(function (entry) {
+      let best = 0;
+      entry.prompts.forEach(function (p) {
+        const np = normText(p);
+        if (!np) return;
+        if (np === q) { best = Math.max(best, 1.0); return; }
+        if (np.includes(q) || q.includes(np)) {
+          const ratio = Math.min(np.length, q.length) / Math.max(np.length, q.length, 1);
+          best = Math.max(best, 0.72 + ratio * 0.2);
+          return;
+        }
+        const pTokens = np.split(" ").filter(Boolean);
+        let hit = 0;
+        qTokens.forEach(function (t) { if (pTokens.indexOf(t) >= 0) hit++; });
+        if (hit > 0) {
+          const score = hit / Math.max(qTokens.length, pTokens.length, 1);
+          best = Math.max(best, score * 0.85);
+        }
+      });
+      if (best > 0) scored.push({ entry: entry, score: best });
+    });
+
+    scored.sort(function (a, b) { return b.score - a.score; });
+    return scored.slice(0, 3);
+  }
+
+  async function queryMundariEndpoint(text) {
+    const base = mundariEndpoint.replace(/\/+$/, "");
+    if (!base) return null;
+    const controller = new AbortController();
+    const timer = setTimeout(function () { controller.abort(); }, 8000);
+    try {
+      const candidates = [
+        { url: base + "/api/predict", body: { data: [text] } },
+        { url: base, body: { message: text, text: text, prompt: text } }
+      ];
+      for (let i = 0; i < candidates.length; i++) {
+        try {
+          const res = await fetch(candidates[i].url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(candidates[i].body),
+            signal: controller.signal
+          });
+          if (!res.ok) continue;
+          const d = await res.json();
+          const out =
+            (d && Array.isArray(d.data) && typeof d.data[0] === "string" && d.data[0]) ||
+            (d && typeof d.reply === "string" && d.reply) ||
+            (d && typeof d.response === "string" && d.response) ||
+            (d && typeof d.text === "string" && d.text) ||
+            "";
+          if (out.trim()) return out.trim();
+        } catch (_inner) { /* try next shape */ }
+      }
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function applyLang(lang) {
+    const valid = ["auto", "en", "hi", "unr"].indexOf(lang) >= 0 ? lang : "auto";
+    currentLang = valid;
+    lsSet(LANG_KEY, valid);
+    if (langGrid) {
+      langGrid.querySelectorAll(".lang-btn").forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b.dataset.lang === valid));
+      });
+    }
+  }
+
   // ---------- AI ----------
   async function getReply(history) {
+    const lastUser = history.filter(function (m) { return m.role === "me"; }).slice(-1)[0];
+    const userText = lastUser ? String(lastUser.text || "").trim() : "";
+    const wantMundari = currentLang === "unr" || (currentLang === "auto" && hasDevanagari(userText));
+
+    if (wantMundari && userText) {
+      // 1) Live fine-tuned Colab / Gradio endpoint (when configured)
+      if (mundariEndpoint) {
+        const modelReply = await queryMundariEndpoint(userText);
+        if (modelReply) return { reply: modelReply, emotion: null, source: "Mundari AI" };
+      }
+      // 2) Verified offline dataset match
+      const hits = findMundariMatches(userText);
+      if (hits.length && hits[0].score >= 0.72) {
+        return { reply: hits[0].entry.reply, emotion: "happy", source: "Verified" };
+      }
+      // 3) Grounded fallback via Cloudflare Worker with closest examples
+      const recent = history.slice(-20).map(function (m) { return { role: m.role, text: m.text }; });
+      if (hits.length) {
+        const ex = hits.map(function (h) {
+          return "Q: " + h.entry.prompts[0] + " -> A: " + h.entry.reply;
+        }).join("\n");
+        recent.push({
+          role: "me",
+          text: "[Respond gently in Mundari (Devanagari script) if possible. Verified reference examples:\n" + ex + "]\n" + userText
+        });
+      } else if (currentLang === "unr") {
+        recent.push({
+          role: "me",
+          text: "[The user selected Mundari language mode. Reply briefly and warmly in Mundari/Hindi (Devanagari) without inventing rare words.]\n" + userText
+        });
+      }
+      const resM = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: recent,
+          memories: memories.map(function (m) { return m.text; })
+        })
+      });
+      const dataM = await resM.json();
+      if (!resM.ok || !dataM.reply) throw new Error(dataM.error || "No reply");
+      return { reply: dataM.reply, emotion: dataM.emotion || null, source: "AURA" };
+    }
+
     const recent = history.slice(-20).map(function (m) { return { role: m.role, text: m.text }; });
     const res = await fetch(WORKER_URL, {
       method: "POST",
@@ -1090,7 +1586,7 @@
     });
     const data = await res.json();
     if (!res.ok || !data.reply) throw new Error(data.error || "No reply");
-    return data.reply;
+    return { reply: data.reply, emotion: data.emotion || null, source: null };
   }
 
   async function handleSend(text) {
@@ -1102,10 +1598,14 @@
     setStatus("Thinking…");
     const typing = bubble("ai", "…", "typing");
     let reply = null;
+    let emotion = null;
     try {
-      reply = await getReply(messages);
+      const out = await getReply(messages);
+      reply = out.reply;
+      emotion = out.emotion;
       typing.remove();
       add("ai", reply);
+      if (out.source) setStatus(out.source, 2500);
     } catch (e) {
       typing.remove();
       bubble("ai", "I couldn’t reach the AI. Check your connection and try again.");
@@ -1120,7 +1620,7 @@
       sendBtn.disabled = false;
     }
     if (reply) {
-      say(reply);
+      say(reply, false, emotion);
       if (text.length >= 15) extractMemories();
     }
   }
@@ -1134,6 +1634,8 @@
   });
 
   load();
+  currentLang = lsGet(LANG_KEY) || "auto";
+  mundariEndpoint = (lsGet(MUNDARI_URL_KEY) || "").trim();
   paintMute();
   paintMemCount();
   loadVoices();
