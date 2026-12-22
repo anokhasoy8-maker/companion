@@ -176,6 +176,11 @@
   .msg.ai { align-self: flex-start; background: var(--bubble-ai); border-bottom-left-radius: 6px; }
   .msg.me { align-self: flex-end; background: var(--bubble-me); color: var(--text-me); border-bottom-right-radius: 6px; }
   .msg.typing { color: var(--muted); animation: blinkText 1.2s ease-in-out infinite; }
+  .msg .hinglish-sub {
+    display: block; margin-top: 5px; padding-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, .1);
+    font-size: 13px; line-height: 1.35; color: var(--muted); font-style: italic;
+  }
   @keyframes blinkText { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
 
   form.bar { display: flex; gap: 8px; align-items: center; }
@@ -272,9 +277,9 @@
   body.view-full #topbar { position: relative; z-index: 2; padding: 10px 14px 0; }
   body.view-full .tools {
     position: fixed; z-index: 6; top: calc(env(safe-area-inset-top, 0px) + 64px);
-    right: 12px; flex-direction: column; align-items: flex-end; gap: 8px;
+    right: 12px; flex-direction: column; align-items: flex-end; gap: 8px; padding-top: 6px;
   }
-  body.view-full #credit { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 52px); left: 14px; font-size: 9.5px; opacity: .45; }
+  body.view-full #credit { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 64px); left: 14px; font-size: 9.5px; opacity: .42; }
   body.view-full #intro, body.view-full .chathead { display: none; }
   body.view-full #chatCard {
     position: relative; z-index: 2; flex: 0 1 auto; margin: auto 0 0;
@@ -435,6 +440,7 @@
           <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">English</button>
           <button type="button" class="lang-btn" data-lang="hi" aria-pressed="false">हिन्दी</button>
           <button type="button" class="lang-btn" data-lang="unr" aria-pressed="false">मुंडारी (Mundari)</button>
+          <button type="button" class="lang-btn" data-lang="hinglish" aria-pressed="false" style="grid-column: span 2;">Hinglish (Roman + Mundari)</button>
         </div>
         <div class="url-row">
           <input id="mundariUrlInput" class="url-input" type="url" placeholder="Colab / Gradio URL (optional)" aria-label="Mundari model endpoint URL" />
@@ -542,6 +548,8 @@
   let muted = false;
   let voicePos = 0;
   let voiceIdx = [];
+  let voiceIdxHi = [];
+  let activeAudio = null;
   let listening = false;
   let extracting = false;
   let statusTimer = null;
@@ -561,6 +569,9 @@
     if (resetAfterMs) {
       statusTimer = setTimeout(function () {
         statusEl.textContent = defaultStatusText();
+        if (document.body.dataset.state === "error") {
+          document.body.dataset.state = navigator.onLine === false ? "offline" : "idle";
+        }
       }, resetAfterMs);
     }
   }
@@ -617,19 +628,25 @@
   function save() { lsSet(STORAGE_KEY, JSON.stringify(messages.slice(-200))); }
   function saveMemories() { lsSet(MEMORY_KEY, JSON.stringify(memories)); }
 
-  function bubble(role, text, extraClass) {
+  function bubble(role, text, extraClass, subText) {
     const el = document.createElement("div");
     el.className = "msg " + role + (extraClass ? " " + extraClass : "");
     el.textContent = text;
+    if (subText) {
+      const sub = document.createElement("span");
+      sub.className = "hinglish-sub";
+      sub.textContent = subText;
+      el.appendChild(sub);
+    }
     list.appendChild(el);
     list.scrollTop = list.scrollHeight;
     return el;
   }
   function paintChatState() { document.body.classList.toggle("has-chat", messages.length > 1); }
-  function add(role, text) {
-    messages.push({ role: role, text: text, t: Date.now() });
+  function add(role, text, subText) {
+    messages.push({ role: role, text: text, sub: subText || "", t: Date.now() });
     save();
-    bubble(role, text);
+    bubble(role, text, "", subText);
     paintChatState();
   }
 
@@ -745,15 +762,19 @@
 
   async function loadVoices() {
     voiceIdx = [];
+    voiceIdxHi = [];
     if (!TTS) return;
     try {
       const r = await TTS.getSupportedVoices();
       const all = (r && r.voices) || [];
       const base = SPEECH_LANG.split("-")[0].toLowerCase();
       all.forEach(function (v, i) {
-        if (v && v.lang && v.lang.toLowerCase().indexOf(base) === 0) voiceIdx.push(i);
+        if (!v || !v.lang) return;
+        const lang = v.lang.toLowerCase();
+        if (lang.indexOf(base) === 0) voiceIdx.push(i);
+        if (lang.indexOf("hi") === 0) voiceIdxHi.push(i);
       });
-    } catch (e) { voiceIdx = []; }
+    } catch (e) { voiceIdx = []; voiceIdxHi = []; }
   }
 
   // ---------- 3D avatar (VRM model) ----------
@@ -1238,6 +1259,10 @@
   })();
 
   async function stopSpeaking() {
+    if (activeAudio) {
+      try { activeAudio.pause(); activeAudio.currentTime = 0; } catch (e) {}
+      activeAudio = null;
+    }
     try {
       if (TTS) await TTS.stop();
       else if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -1246,21 +1271,49 @@
     Face.stopTalking();
   }
 
-  async function say(text, force, emotion) {
+  function tryPlayClip(entryId) {
+    if (!entryId) return Promise.resolve(false);
+    return new Promise(function (resolve) {
+      const a = new Audio("audio/" + encodeURIComponent(entryId) + ".mp3");
+      activeAudio = a;
+      let done = false;
+      function finish(ok) {
+        if (done) return;
+        done = true;
+        if (activeAudio === a) activeAudio = null;
+        resolve(ok);
+      }
+      a.addEventListener("ended", function () { finish(true); }, { once: true });
+      a.addEventListener("error", function () { finish(false); }, { once: true });
+      const p = a.play();
+      if (p && p.catch) p.catch(function () { finish(false); });
+    });
+  }
+
+  async function say(text, force, emotion, clipId) {
     if (muted && !force) return;
     avatar.classList.add("speaking");
     Face.speak(text, emotion);
     setStatus("Speaking…");
     try {
+      // 1) Play authentic recorded Mundari clip if public/audio/<id>.mp3 exists
+      if (clipId && (await tryPlayClip(clipId))) return;
+
+      // 2) Clean speech-only text for Devanagari/Mundari without altering UI text
       const ttsLang = pickSpeechLang(text);
+      const isDeva = hasDevanagari(text);
+      const speakText = isDeva ? mundariPronounce(text) : text;
+      const rate = (currentLang === "unr" || isDeva) ? 0.90 : 1.0;
+
       if (TTS) {
-        const opts = { text: text, lang: ttsLang, rate: 1.0, pitch: 1.1, volume: 1.0 };
-        if (voiceIdx.length) opts.voice = voiceIdx[voicePos % voiceIdx.length];
+        const opts = { text: speakText, lang: ttsLang, rate: rate, pitch: 1.08, volume: 1.0 };
+        const pool = ttsLang === "hi-IN" ? voiceIdxHi : voiceIdx;
+        if (pool.length) opts.voice = pool[voicePos % pool.length];
         await TTS.speak(opts);
       } else if (window.speechSynthesis) {
         await new Promise(function (resolve) {
-          const u = new SpeechSynthesisUtterance(text);
-          u.lang = ttsLang; u.pitch = 1.1;
+          const u = new SpeechSynthesisUtterance(speakText);
+          u.lang = ttsLang; u.rate = rate; u.pitch = 1.08;
           u.onend = resolve; u.onerror = resolve;
           window.speechSynthesis.speak(u);
         });
@@ -1330,8 +1383,72 @@
 
   function pickSpeechLang(text) {
     if (currentLang === "hi" || currentLang === "unr") return "hi-IN";
+    if (currentLang === "hinglish") return hasDevanagari(text) ? "hi-IN" : SPEECH_LANG;
     if (currentLang === "en") return SPEECH_LANG;
     return hasDevanagari(text) ? "hi-IN" : SPEECH_LANG;
+  }
+
+  // Softens Mundari glottal stops (: / ः) and stray punctuation for Hindi TTS only.
+  function mundariPronounce(text) {
+    return String(text || "")
+      .normalize("NFC")
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/अ[ः:]/g, "अ")
+      .replace(/([\u0900-\u097F])[ः:]/g, "$1")
+      .replace(/ः/g, "")
+      .replace(/।/g, ". ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  // Lightweight Devanagari -> Hinglish (Roman) helper for Mundari/Hindi subtitles
+  const DEVA_CONS = {
+    "क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"ng","च":"ch","छ":"chh","ज":"j","झ":"jh","ञ":"ny",
+    "ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n","त":"t","थ":"th","द":"d","ध":"dh","न":"n",
+    "प":"p","फ":"ph","ब":"b","भ":"bh","म":"m","य":"y","र":"r","ल":"l","व":"w","श":"sh",
+    "ष":"sh","स":"s","ह":"h","ड़":"r","ढ़":"rh","क़":"q","ख़":"kh","ग़":"gh","ज़":"z","फ़":"f"
+  };
+  const DEVA_MATRA = {
+    "ा":"a","ि":"i","ी":"i","ु":"u","ू":"u","ृ":"ri","े":"e","ै":"ai","ो":"o","ौ":"au",
+    "ं":"n","ँ":"n","ः":"h","्":""
+  };
+  const DEVA_VOWEL = {
+    "अ":"a","आ":"aa","इ":"i","ई":"ee","उ":"u","ऊ":"oo","ऋ":"ri","ए":"e","ऐ":"ai","ओ":"o","औ":"au"
+  };
+  function toHinglish(text) {
+    const s = String(text || "").normalize("NFC");
+    if (!hasDevanagari(s)) return "";
+    let out = "";
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      const next = s[i + 1] || "";
+      if (ch === "़") continue;
+      if (DEVA_CONS[ch]) {
+        const pair = ch + (next === "़" ? "़" : "");
+        const cons = DEVA_CONS[pair] || DEVA_CONS[ch];
+        if (next === "़") i++;
+        const after = s[i + 1] || "";
+        if (DEVA_MATRA[after] !== undefined) {
+          out += cons + DEVA_MATRA[after];
+          i++;
+        } else if (after && /[\u0900-\u097F]/.test(after) && after !== "।" && after !== "ः") {
+          out += cons + "a";
+        } else {
+          out += cons;
+        }
+      } else if (DEVA_VOWEL[ch]) {
+        out += DEVA_VOWEL[ch];
+      } else if (DEVA_MATRA[ch] !== undefined) {
+        out += DEVA_MATRA[ch];
+      } else if (ch === "।") {
+        out += ".";
+      } else if (ch === ":") {
+        out += "h";
+      } else {
+        out += ch;
+      }
+    }
+    return out.replace(/\s+/g, " ").replace(/\s+([?.!,])/g, "$1").trim();
   }
 
   function normText(s) {
@@ -1453,7 +1570,7 @@
   }
 
   function applyLang(lang) {
-    const valid = ["auto", "en", "hi", "unr"].indexOf(lang) >= 0 ? lang : "auto";
+    const valid = ["auto", "en", "hi", "unr", "hinglish"].indexOf(lang) >= 0 ? lang : "auto";
     currentLang = valid;
     lsSet(LANG_KEY, valid);
     if (langGrid) {
@@ -1467,7 +1584,7 @@
   async function getReply(history) {
     const lastUser = history.filter(function (m) { return m.role === "me"; }).slice(-1)[0];
     const userText = lastUser ? String(lastUser.text || "").trim() : "";
-    const wantMundari = currentLang === "unr" || (currentLang === "auto" && hasDevanagari(userText));
+    const wantMundari = currentLang === "unr" || (currentLang === "hinglish" && findMundariMatches(userText).some(function (h) { return h.score >= 0.72; })) || (currentLang === "auto" && hasDevanagari(userText));
 
     if (wantMundari && userText) {
       // 1) Live fine-tuned Colab / Gradio endpoint (when configured)
@@ -1478,7 +1595,17 @@
       // 2) Verified offline dataset match
       const hits = findMundariMatches(userText);
       if (hits.length && hits[0].score >= 0.72) {
-        return { reply: hits[0].entry.reply, emotion: "happy", source: "Verified" };
+        const rawItem = hits[0].entry.raw || {};
+        const subText = (currentLang === "hinglish" || currentLang === "unr")
+          ? (toHinglish(hits[0].entry.reply) || rawItem.h || rawItem.e || "")
+          : "";
+        return {
+          reply: hits[0].entry.reply,
+          subText: subText,
+          emotion: "happy",
+          source: "Verified",
+          clipId: rawItem.id || null
+        };
       }
       // 3) Grounded fallback via Cloudflare Worker with closest examples
       const recent = history.slice(-20).map(function (m) { return { role: m.role, text: m.text }; });
@@ -1506,10 +1633,17 @@
       });
       const dataM = await resM.json();
       if (!resM.ok || !dataM.reply) throw new Error(dataM.error || "No reply");
-      return { reply: dataM.reply, emotion: dataM.emotion || null, source: "AURA" };
+      const subM = (currentLang === "hinglish" || currentLang === "unr") ? toHinglish(dataM.reply) : "";
+      return { reply: dataM.reply, subText: subM, emotion: dataM.emotion || null, source: "AURA", clipId: null };
     }
 
     const recent = history.slice(-20).map(function (m) { return { role: m.role, text: m.text }; });
+    if (currentLang === "hinglish" && userText) {
+      recent.push({
+        role: "me",
+        text: "[Reply warmly in natural Hinglish (Hindi/English in Roman script, easy to read on mobile). Keep it short, 1 to 3 sentences.]\n" + userText
+      });
+    }
     const res = await fetch(WORKER_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1533,16 +1667,18 @@
     const typing = bubble("ai", "…", "typing");
     let reply = null;
     let emotion = null;
+    let clipId = null;
     try {
       const out = await getReply(messages);
       reply = out.reply;
       emotion = out.emotion;
+      clipId = out.clipId || null;
       typing.remove();
-      add("ai", reply);
+      add("ai", reply, out.subText || "");
       if (out.source) setStatus(out.source, 2500);
     } catch (e) {
       typing.remove();
-      bubble("ai", "I couldn’t reach the AI. Check your connection and try again.");
+      bubble("ai", "I couldn’t reach the AI" + (e && e.message && e.message !== "No reply" ? " (" + String(e.message).slice(0, 80) + ")" : "") + ". Check your connection and try again.");
       Face.setState(navigator.onLine === false ? "offline" : "error");
       setStatus(navigator.onLine === false ? "Offline" : "Connection error", 3000);
     } finally {
@@ -1554,7 +1690,7 @@
       sendBtn.disabled = false;
     }
     if (reply) {
-      say(reply, false, emotion);
+      say(reply, false, emotion, clipId);
       if (text.length >= 15) extractMemories();
     }
   }
@@ -1579,7 +1715,7 @@
     messages.push({ role: "ai", text: GREETING, t: Date.now() });
     save();
   }
-  messages.forEach(function (m) { bubble(m.role, m.text); });
+  messages.forEach(function (m) { bubble(m.role, m.text, "", m.sub || ""); });
   // ---------- Appearance & Wardrobe ----------
   function applyTheme(t) {
     const valid = THEME_COLORS[t] ? t : "midnight";
@@ -1633,7 +1769,7 @@
       const b = e.target.closest(".lang-btn");
       if (b) {
         applyLang(b.dataset.lang);
-        setStatus(b.dataset.lang === "unr" ? "Mundari mode" : b.dataset.lang === "hi" ? "Hindi mode" : b.dataset.lang === "en" ? "English mode" : "Auto language", 2000);
+        setStatus(b.dataset.lang === "unr" ? "Mundari mode" : b.dataset.lang === "hi" ? "Hindi mode" : b.dataset.lang === "hinglish" ? "Hinglish mode" : b.dataset.lang === "en" ? "English mode" : "Auto language", 2000);
       }
     });
   }
